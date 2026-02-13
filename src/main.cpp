@@ -1,9 +1,12 @@
 /*Using LVGL with Arduino requires some extra steps:
  *Be sure to read the docs here: https://docs.lvgl.io/master/get-started/platforms/arduino.html  */
 
+// addition for configuring the GPIO expander of esp32_s3_touch_lcd_4 rev.4.0
+#define HW_REV_4_0
+
 // CAN Logger Configuration
 #define CAN_LOGGER_ENABLED      1     // Enable/disable CAN logger
-#define CAN_LOGGER_INTERVAL_MS  5000  // Log interval in milliseconds
+#define CAN_LOGGER_INTERVAL_MS  1000  // Log interval in milliseconds
 // #define DEBUG_CAN  // Uncomment for detailed CAN debugging
 
 /*
@@ -81,12 +84,33 @@ void check_brightness_changes(void) {
 void setup()
 {
   Serial.begin(115200);
-  delay(500);
+  delay(5000); // orig: 500ms
   LOG_INFO(SYSTEM, "VESC Display Starting...");
   
   // Initialize settings system first (loads from NVS)
   settings_init();
   
+  // Initialize I2C for other peripherals on different pins
+  I2C_Init(); // I2C needs to be initialized before IO expander config.
+
+  // Configure I2C expander for WH rev. 4.0 (if not, problems with I2C occur)
+  // needs to be executed before inizializing touch!
+  // more functions could be implemented, e.g. backlight control (PWM), Battery ADC, 
+  // Touch RST/INT pin, SD_CS, RTC_INT, ....
+  #ifdef HW_REV_4_0
+    LOG_INFO(SYSTEM, "Hardware Revision: 4.0 detected, applying GPIO expander configuration");
+    Wire.beginTransmission(0x24);
+    Wire.write(0x02);
+    Wire.write(0xff);
+    Wire.endTransmission();
+
+    Wire.beginTransmission(0x24);
+    Wire.write(0x03);
+    Wire.write(0x3a);
+    Wire.endTransmission();
+    delay(1000);
+  #endif
+
   // Initialize display and backlight
   Backlight_Init();
   LCD_Init();
@@ -104,8 +128,6 @@ void setup()
     LOG_ERROR(SYSTEM, "Touch screen initialization failed!");
   }
   
-  // Initialize I2C for other peripherals on different pins
-  I2C_Init();
   
   // Initialize CAN communication with settings
   uint8_t vesc_can_id = settings_get_controller_id();
