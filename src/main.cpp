@@ -98,7 +98,7 @@ void setup()
   // more functions could be implemented, e.g. backlight control (PWM), Battery ADC, 
   // Touch RST/INT pin, SD_CS, RTC_INT, ....
   #ifdef HW_REV_4_0
-    LOG_INFO(SYSTEM, "Hardware Revision 4.0, applying GPIO expander configuration");
+    LOG_INFO(SYSTEM, "Hardware Revision: 4.0 detected, applying GPIO expander configuration");
     Wire.beginTransmission(0x24);
     Wire.write(0x02);
     Wire.write(0xff);
